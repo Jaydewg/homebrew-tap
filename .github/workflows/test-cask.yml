@@ -1,0 +1,73 @@
+name: Test cask
+
+# End-to-end check of Casks/cardreflex.rb on a real Mac runner:
+#   1. strict online audit
+#   2. install (verifies the dmg's sha256)
+#   3. the postflight stripped com.apple.quarantine
+#   4. the app actually launches (Gatekeeper would block an
+#      un-notarized, still-quarantined app here)
+#   5. `uninstall --zap` removes the app and its userData folder
+#      (~/Library/Application Support/@cardmirror/desktop)
+#
+# Runs on pushes/PRs that touch the cask, and by hand from the
+# Actions tab. The tap is installed from this checkout, so a push
+# tests the commit being pushed, not whatever is on GitHub's main.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['Casks/**', '.github/workflows/test-cask.yml']
+  pull_request:
+    paths: ['Casks/**', '.github/workflows/test-cask.yml']
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      APP: /Applications/CardReflex.app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tap this checkout
+        run: brew tap jaydewg/tap "$GITHUB_WORKSPACE"
+
+      - name: Audit
+        run: brew audit --cask --strict --online jaydewg/tap/cardreflex
+
+      - name: Install
+        run: brew install --cask jaydewg/tap/cardreflex
+
+      - name: Quarantine flag is gone
+        run: |
+          if xattr -p com.apple.quarantine "$APP" 2>/dev/null; then
+            echo "::error::com.apple.quarantine still set on $APP"
+            exit 1
+          fi
+          echo "no quarantine flag on $APP"
+
+      - name: App launches
+        run: |
+          open -a "$APP"
+          for i in $(seq 1 30); do
+            if pgrep -f "CardReflex.app/Contents/MacOS" >/dev/null; then
+              echo "running after ${i}s"
+              sleep 5   # let it create its userData folder
+              pkill -f "CardReflex.app/Contents/MacOS" || true
+              sleep 2
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::CardReflex did not start within 30s"
+          exit 1
+
+      - name: Uninstall with --zap
+        run: |
+          brew uninstall --cask --zap cardreflex
+          USERDATA="$HOME/Library/Application Support/@cardmirror/desktop"
+          test ! -e "$APP" || { echo "::error::$APP still present"; exit 1; }
+          test ! -e "$USERDATA" || { echo "::error::$USERDATA still present"; exit 1; }
+          echo "app and userData removed"
