@@ -27,6 +27,10 @@ jobs:
     env:
       HOMEBREW_NO_INSTALL_CLEANUP: 1
       HOMEBREW_NO_ANALYTICS: 1
+      # The audit's online checks call the GitHub API. Without a token they
+      # share the runner IP's 60-requests/hour anonymous limit, which other
+      # jobs on the same macOS host exhaust. The built-in token is enough.
+      HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
       APP: /Applications/cardmirror.app
     steps:
       - uses: actions/checkout@v5
