@@ -16,12 +16,12 @@ cask "cardreflex" do
   auto_updates true
   depends_on macos: ">= :monterey"
 
-  app "CardReflex.app"
+  app "cardmirror.app"
 
   # Not notarized: clear quarantine so Gatekeeper doesn't block first launch.
   postflight do
     system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/CardReflex.app"]
+                   args: ["-dr", "com.apple.quarantine", "#{appdir}/cardmirror.app"]
   end
 
   zap trash: [

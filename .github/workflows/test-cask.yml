@@ -27,7 +27,7 @@ jobs:
     env:
       HOMEBREW_NO_INSTALL_CLEANUP: 1
       HOMEBREW_NO_ANALYTICS: 1
-      APP: /Applications/CardReflex.app
+      APP: /Applications/cardmirror.app
     steps:
       - uses: actions/checkout@v5
 
@@ -59,10 +59,10 @@ jobs:
         run: |
           open -a "$APP"
           for i in $(seq 1 30); do
-            if pgrep -f "CardReflex.app/Contents/MacOS" >/dev/null; then
+            if pgrep -f "cardmirror.app/Contents/MacOS" >/dev/null; then
               echo "running after ${i}s"
               sleep 5   # let it create its userData folder
-              pkill -f "CardReflex.app/Contents/MacOS" || true
+              pkill -f "cardmirror.app/Contents/MacOS" || true
               sleep 2
               exit 0
             fi
