@@ -31,7 +31,6 @@ jobs:
       # share the runner IP's 60-requests/hour anonymous limit, which other
       # jobs on the same macOS host exhaust. The built-in token is enough.
       HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
-      APP: /Applications/cardmirror.app
     steps:
       - uses: actions/checkout@v5
 
@@ -44,6 +43,15 @@ jobs:
         run: |
           brew tap jaydewg/tap "$GITHUB_WORKSPACE"
           brew trust --cask jaydewg/tap/cardreflex
+
+      # The bundle name follows the release (cardmirror.app up to 1.18.30,
+      # CardReflex.app after), so take it from the cask's `app` stanza.
+      - name: Resolve app path
+        run: |
+          name=$(sed -nE 's/^  app "([^"]+\.app)".*/\1/p' Casks/cardreflex.rb | head -1)
+          [ -n "$name" ] || { echo "::error::no app stanza in Casks/cardreflex.rb"; exit 1; }
+          echo "APP=/Applications/$name" >> "$GITHUB_ENV"
+          echo "app: /Applications/$name"
 
       - name: Audit
         run: brew audit --cask --strict --online jaydewg/tap/cardreflex
@@ -63,10 +71,10 @@ jobs:
         run: |
           open -a "$APP"
           for i in $(seq 1 30); do
-            if pgrep -f "cardmirror.app/Contents/MacOS" >/dev/null; then
+            if pgrep -f "$APP/Contents/MacOS" >/dev/null; then
               echo "running after ${i}s"
               sleep 5   # let it create its userData folder
-              pkill -f "cardmirror.app/Contents/MacOS" || true
+              pkill -f "$APP/Contents/MacOS" || true
               sleep 2
               exit 0
             fi

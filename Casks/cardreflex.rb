@@ -2,8 +2,7 @@ cask "cardreflex" do
   version "1.18.30"
   sha256 "176e17f19a14cc52958d69c6e013b3f3013aa3c8d069660876096b2ca81db805"
 
-  url "https://github.com/Jaydewg/cardmirror/releases/download/v#{version}/CardReflex-#{version}-universal.dmg",
-      verified: "github.com/Jaydewg/cardmirror/"
+  url "https://github.com/Jaydewg/cardmirror/releases/download/v#{version}/CardReflex-#{version}-universal.dmg"
   name "CardReflex"
   desc "Verbatim-compatible evidence editor for policy debate"
   homepage "https://github.com/Jaydewg/cardmirror"
