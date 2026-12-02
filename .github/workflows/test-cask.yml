@@ -29,10 +29,17 @@ jobs:
       HOMEBREW_NO_ANALYTICS: 1
       APP: /Applications/CardReflex.app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
+      # Homebrew >= 6 won't evaluate a non-official tap's code until it's
+      # trusted (docs.brew.sh/Tap-Trust). Users don't need this step: a
+      # fully qualified `brew install --cask jaydewg/tap/cardreflex`
+      # trusts the cask on its own. `brew audit` doesn't, so trust just
+      # this cask (not the whole tap) first.
       - name: Tap this checkout
-        run: brew tap jaydewg/tap "$GITHUB_WORKSPACE"
+        run: |
+          brew tap jaydewg/tap "$GITHUB_WORKSPACE"
+          brew trust --cask jaydewg/tap/cardreflex
 
       - name: Audit
         run: brew audit --cask --strict --online jaydewg/tap/cardreflex
